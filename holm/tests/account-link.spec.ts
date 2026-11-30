@@ -4,6 +4,7 @@ test('account navigation stays in the editor tab, warns for unsaved changes, and
   // Auth is node-owned. Only stand in for its account page and fixed return link.
   const accountURL = new URL('/auth/account?redirect=/', baseURL).href;
   await context.route(accountURL, route => route.fulfill({ contentType: 'text/html', body: '<a href="/">Back to Dillinger</a>' }));
+  await page.route('**/api/session', route => route.fulfill({json:{signedIn:false}}));
   await page.goto('/');
   await page.getByRole('button', { name: 'Open settings' }).click();
   await page.locator('#auto-save').click();
@@ -11,7 +12,7 @@ test('account navigation stays in the editor tab, warns for unsaved changes, and
   await page.locator('.monaco-editor .view-lines').click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('Only in this editor tab');
-  const account = page.getByRole('link', { name: 'Holm account', exact: true });
+  const account = page.getByRole('link', { name: 'Sign in to Holm', exact: true });
   const preview = page.getByTestId('preview-pane');
   await account.focus();
   await Promise.all([

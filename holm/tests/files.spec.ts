@@ -13,7 +13,11 @@ async function download(page: Page, format: string) {
 
 test('picker and export menu round-trip Markdown and create portable plain/styled HTML without an API', async ({page, context}) => {
   const api: string[] = [];
-  await page.route('**/api/**', route => { api.push(route.request().url()); return route.abort(); });
+  await page.route('**/api/**', route => {
+    const req = route.request();
+    if (new URL(req.url()).pathname === '/api/session' && req.method() === 'GET' && !req.postData()) return route.fulfill({json:{signedIn:false}});
+    api.push(req.url()); return route.abort();
+  });
   await page.goto('/');
   await expect(page.getByRole('heading', {name:'Welcome to Dillinger'})).toBeVisible();
   await context.setOffline(true);

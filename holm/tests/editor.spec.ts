@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 
 test('ships only public editor assets and serves a real 404', async ({ request }) => {
-  expect(readdirSync('dist/holm').sort()).toEqual(['holm.json', 'web']);
+  expect(readdirSync('dist/holm').sort()).toEqual(['api', 'holm.json', 'web']);
+  expect(readdirSync('dist/holm/api')).toEqual(['main.js']);
+  expect(readFileSync('dist/holm/api/main.js', 'utf8')).toBe(readFileSync('holm/api/main.js', 'utf8'));
   expect(readdirSync('dist/holm/web').sort()).toEqual(['404.html', 'ai', 'assets', 'compare', 'features', 'guide', 'index.html', 'integrations']);
   for (const dir of ['ai', 'features', 'guide', 'integrations']) {
     expect(readdirSync(`dist/holm/web/${dir}`)).toEqual(['index.html']);
@@ -50,6 +52,10 @@ test('edits real Monaco, previews, autosaves, selects and deletes across reloads
   page.on('pageerror', e => errors.push(e.message));
   await context.route(/^https?:/, route => {
     const url = new URL(route.request().url());
+    const req = route.request();
+    if (url.href === 'http://127.0.0.1:4173/api/session' && req.method() === 'GET' && !req.postData()) {
+      return route.fulfill({json:{signedIn:false}});
+    }
     if (url.origin !== 'http://127.0.0.1:4173' || url.pathname.startsWith('/api/')) {
       unexpected.push(url.origin + url.pathname); return route.abort();
     }

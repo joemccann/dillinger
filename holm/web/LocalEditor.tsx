@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CircleUserRound, Upload, X } from 'lucide-react';
+import { Upload, X } from 'lucide-react';
+import { AccountLink } from './AccountLink';
 import { Navbar } from '@/components/navbar/Navbar';
 import { DocumentTitle } from '@/components/editor/DocumentTitle';
 import { MonacoEditor } from '@/components/editor/MonacoEditor';
@@ -132,11 +133,7 @@ export function LocalEditor() {
           if (button) returnFocus.current = button;
         }}>
           <Navbar>
-            <a href="/auth/account?redirect=/" rel="noreferrer"
-              aria-label="Holm account" title="Holm account"
-              className="holm-account-link inline-flex size-11 shrink-0 items-center justify-center rounded-full text-text-invert transition-colors hover:text-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum">
-              <CircleUserRound size={22} aria-hidden="true" />
-            </a>
+            <AccountLink />
           </Navbar>
         </div>
         <DocumentTitle />
