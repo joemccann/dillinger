@@ -6,7 +6,7 @@
   .editor-toolbar nav { padding-inline: 4px; }
   .editor-toolbar nav > div { gap: 0; }
   .editor-toolbar nav span { display: none; }
-  .editor-toolbar nav button:not([role="menuitem"]),
+  .editor-toolbar nav button:not([role="menuitem"]):not(.holm-signout),
   .editor-toolbar .holm-account-link {
     display: inline-grid;
     place-items: center;

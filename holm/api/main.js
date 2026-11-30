@@ -10,7 +10,7 @@ export default {
     }
     if (request.method !== 'GET') return new Response(null, {status: 405, headers: {...headers, Allow: 'GET'}});
     const member = env.holm.auth.getMember();
-    // Return only the node-provided avatar, never the member record, tokens or contact details.
-    return Response.json(member ? {signedIn: true, picture: member.picture || null} : {signedIn: false}, {headers});
+    // No member record, credentials, contact details or document data are exposed.
+    return Response.json(member ? {signedIn: true, picture: member.picture || null, logoutURL: env.holm.auth.getLogoutURL()} : {signedIn: false}, {headers});
   },
 };

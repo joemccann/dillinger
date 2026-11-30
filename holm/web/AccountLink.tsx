@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, CircleUserRound, LogIn } from 'lucide-react';
+import { useToast } from '@/components/ui/Toast';
 
-type Account = { signedIn: boolean; picture: string | null };
+type Account = { signedIn: boolean; picture: string | null; logoutURL: string | null };
+const accountURL = '/auth/account?redirect=/';
+const triggerClass = 'holm-account-link relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-text-invert transition-colors hover:text-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum';
+const itemClass = 'block w-full rounded px-3 py-2 text-left text-sm text-text-invert hover:bg-bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum';
 
-function localPicture(value: unknown): string | null {
+function localURL(value: unknown, allowedPath: RegExp): string | null {
   if (typeof value !== 'string' || !value) return null;
   try {
     const url = new URL(value, location.origin);
-    if (url.origin === location.origin && !url.username && !url.password &&
-        (url.pathname === '/auth/avatar' || /^\/_holm\/members\/[^/]+\/avatar$/.test(url.pathname))) return url.href;
-  } catch { /* A missing or invalid photo does not mean the member is signed out. */ }
+    if (url.origin === location.origin && !url.username && !url.password && allowedPath.test(url.pathname)) return url.href;
+  } catch { /* Ignore malformed URLs. */ }
   return null;
 }
 
@@ -19,44 +22,105 @@ function AccountPhoto({src}: {src: string}) {
     <img src={src} width={28} height={28} alt="" referrerPolicy="no-referrer" className="size-7 rounded-full object-cover" onError={() => setFailed(true)} />;
 }
 
+function SignedInActions({account, signOut, busy}: {account: Account; signOut: () => void; busy: boolean}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+  return <div ref={root} className="relative" onBlur={e => {
+    if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+  }} onKeyDown={e => {
+    if (open && e.key === 'Escape') { e.stopPropagation(); setOpen(false); trigger.current?.focus(); }
+  }}>
+    <button type="button" ref={trigger} className={triggerClass} aria-expanded={open} aria-controls="holm-account-actions"
+      aria-label="Holm account (signed in)" title="Holm account (signed in)" onClick={() => setOpen(value => !value)}>
+      {account.picture ? <AccountPhoto key={account.picture} src={account.picture} /> : <CircleUserRound size={22} aria-hidden="true" />}
+      <Check size={13} strokeWidth={3.5} aria-hidden="true" className="absolute bottom-1 right-1 rounded-full bg-plum p-px text-bg-navbar ring-2 ring-bg-navbar" />
+    </button>
+    <div id="holm-account-actions" hidden={!open} className="absolute right-0 top-full z-10 mt-1 w-48 max-w-[90vw] rounded bg-bg-navbar p-1 shadow-lg">
+      <a className={itemClass} href={accountURL} rel="noreferrer">Account</a>
+      {account.logoutURL && <button type="button" className={`holm-signout ${itemClass}`} aria-disabled={busy} onClick={signOut}>
+        {busy ? 'Signing out…' : 'Sign out'}
+      </button>}
+      <p className="border-t border-border-settings px-3 py-2 text-xs text-text-muted">Documents stay in this browser.</p>
+    </div>
+  </div>;
+}
+
 export function AccountLink() {
   const [account, setAccount] = useState<Account | null>(null);
-  useEffect(() => {
-    let request: AbortController | undefined;
-    function clear() { request?.abort(); setAccount(null); }
-    async function refresh() {
-      if (document.hidden || !navigator.onLine) { clear(); return; }
-      request?.abort();
-      const controller = new AbortController(); request = controller;
-      try {
-        const response = await fetch('/api/session', { credentials: 'same-origin', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal });
-        const data = response.ok && response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : null;
-        if (!controller.signal.aborted) setAccount(typeof data?.signedIn === 'boolean' ? {signedIn: data.signedIn, picture: data.signedIn ? localPicture(data.picture) : null} : null);
-      } catch { if (!controller.signal.aborted) setAccount(null); }
-    }
-    void refresh();
-    // Recheck on return from hosted sign-in (including bfcache), account switches,
-    // and session expiry. Don't show a cached identity on an offline/shared tab.
-    window.addEventListener('pageshow', refresh);
-    window.addEventListener('pagehide', clear);
-    window.addEventListener('focus', refresh);
-    window.addEventListener('online', refresh);
-    window.addEventListener('offline', clear);
-    document.addEventListener('visibilitychange', refresh);
-    const timer = window.setInterval(refresh, 120_000);
-    return () => {
-      request?.abort(); window.clearInterval(timer);
-      window.removeEventListener('pageshow', refresh); window.removeEventListener('pagehide', clear);
-      window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh);
-      window.removeEventListener('offline', clear); document.removeEventListener('visibilitychange', refresh);
-    };
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const request = useRef<AbortController | null>(null);
+  const guestLink = useRef<HTMLAnchorElement>(null);
+  const restoreFocus = useRef(false);
+  const {notify} = useToast();
+
+  const refresh = useCallback(async () => {
+    request.current?.abort();
+    if (document.hidden || !navigator.onLine) { setAccount(null); return null; }
+    const controller = new AbortController(); request.current = controller;
+    let next: Account | null = null;
+    try {
+      const response = await fetch('/api/session', { credentials: 'same-origin', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal });
+      const data = response.ok && response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : null;
+      if (typeof data?.signedIn === 'boolean') next = {
+        signedIn: data.signedIn,
+        picture: data.signedIn ? localURL(data.picture, /^(?:\/auth\/avatar|\/_holm\/members\/[^/]+\/avatar)$/) : null,
+        logoutURL: data.signedIn ? localURL(data.logoutURL, /^\/auth\/logout$/) : null,
+      };
+    } catch { /* Offline and plain static previews have unknown status. */ }
+    if (controller.signal.aborted) return null;
+    setAccount(next); return next;
   }, []);
 
-  const label = account === null ? 'Holm account' : account.signedIn ? 'Holm account (signed in)' : 'Sign in to Holm';
-  return <a href="/auth/account?redirect=/" rel="noreferrer" aria-label={label} title={label}
-    className="holm-account-link relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-text-invert transition-colors hover:text-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum">
-    {account?.picture ? <AccountPhoto key={account.picture} src={account.picture} /> :
-      account?.signedIn === false ? <LogIn size={22} aria-hidden="true" /> : <CircleUserRound size={22} aria-hidden="true" />}
-    {account?.signedIn && <Check size={13} strokeWidth={3.5} aria-hidden="true" className="absolute bottom-1 right-1 rounded-full bg-plum p-px text-bg-navbar ring-2 ring-bg-navbar" />}
+  useEffect(() => {
+    function clear() { request.current?.abort(); setAccount(null); }
+    function update() { if (!pending.current) void refresh(); }
+    update();
+    window.addEventListener('pageshow', update); window.addEventListener('pagehide', clear);
+    window.addEventListener('focus', update); window.addEventListener('online', update);
+    window.addEventListener('offline', clear); document.addEventListener('visibilitychange', update);
+    const timer = window.setInterval(update, 120_000);
+    return () => {
+      request.current?.abort(); window.clearInterval(timer);
+      window.removeEventListener('pageshow', update); window.removeEventListener('pagehide', clear);
+      window.removeEventListener('focus', update); window.removeEventListener('online', update);
+      window.removeEventListener('offline', clear); document.removeEventListener('visibilitychange', update);
+    };
+  }, [refresh]);
+  useEffect(() => {
+    if (restoreFocus.current && !account?.signedIn) guestLink.current?.focus({preventScroll:true});
+    restoreFocus.current = false;
+  }, [account]);
+
+  async function signOut() {
+    if (!account?.logoutURL || pending.current) return;
+    pending.current = true; setBusy(true); request.current?.abort();
+    try {
+      const response = await fetch(account.logoutURL, {
+        method: 'POST', credentials: 'same-origin', mode: 'same-origin', redirect: 'error',
+        headers: {Accept: 'application/json'}, cache: 'no-store', referrerPolicy: 'same-origin',
+      });
+      if (!response.ok) throw new Error();
+      restoreFocus.current = true;
+      // Recheck the cookie via Holm. A reload would destroy an unsaved manual-mode draft.
+      const session = await refresh();
+      if (session?.signedIn !== false) throw new Error();
+      notify('Signed out of Holm');
+    } catch { notify('Could not confirm sign-out. Check your connection and account.'); }
+    finally { pending.current = false; setBusy(false); }
+  }
+  if (account?.signedIn) return <SignedInActions account={account} busy={busy} signOut={signOut} />;
+  const label = account === null ? 'Holm account' : 'Sign in to Holm';
+  return <a ref={guestLink} href={accountURL} rel="noreferrer" aria-label={label} title={label} className={triggerClass}>
+    {account === null ? <CircleUserRound size={22} aria-hidden="true" /> : <LogIn size={22} aria-hidden="true" />}
   </a>;
 }
