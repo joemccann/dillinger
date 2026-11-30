@@ -21,6 +21,8 @@
 
 ---
 
+[Optional Holm deployment](holm/README.md) of [Joe McCann and contributors’ original Dillinger editor](https://github.com/joemccann/dillinger). The existing Next.js setup below is unchanged.
+
 ## ✨ Why Dillinger
 
 Most markdown editors are either:
