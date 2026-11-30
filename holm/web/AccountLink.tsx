@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, CircleUserRound, LogIn } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { Check, CircleUserRound } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 
 type Account = { signedIn: boolean; picture: string | null; logoutURL: string | null };
@@ -22,10 +22,12 @@ function AccountPhoto({src}: {src: string}) {
     <img src={src} width={28} height={28} alt="" referrerPolicy="no-referrer" className="size-7 rounded-full object-cover" onError={() => setFailed(true)} />;
 }
 
-function SignedInActions({account, signOut, busy}: {account: Account; signOut: () => void; busy: boolean}) {
+function AccountActions({account, signOut, busy, trigger}: {
+  account: Account | null; signOut: () => void; busy: boolean; trigger: RefObject<HTMLButtonElement>;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const label = account === null ? 'Holm account' : `Holm account (signed ${account.signedIn ? 'in' : 'out'})`;
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
@@ -40,13 +42,13 @@ function SignedInActions({account, signOut, busy}: {account: Account; signOut: (
     if (open && e.key === 'Escape') { e.stopPropagation(); setOpen(false); trigger.current?.focus(); }
   }}>
     <button type="button" ref={trigger} className={triggerClass} aria-expanded={open} aria-controls="holm-account-actions"
-      aria-label="Holm account (signed in)" title="Holm account (signed in)" onClick={() => setOpen(value => !value)}>
-      {account.picture ? <AccountPhoto key={account.picture} src={account.picture} /> : <CircleUserRound size={22} aria-hidden="true" />}
-      <Check size={13} strokeWidth={3.5} aria-hidden="true" className="absolute bottom-1 right-1 rounded-full bg-plum p-px text-bg-navbar ring-2 ring-bg-navbar" />
+      aria-label={label} title={label} onClick={() => setOpen(value => !value)}>
+      {account?.picture ? <AccountPhoto key={account.picture} src={account.picture} /> : <CircleUserRound size={22} aria-hidden="true" />}
+      {account?.signedIn && <Check size={13} strokeWidth={3.5} aria-hidden="true" className="absolute bottom-1 right-1 rounded-full bg-plum p-px text-bg-navbar ring-2 ring-bg-navbar" />}
     </button>
     <div id="holm-account-actions" hidden={!open} className="absolute right-0 top-full z-10 mt-1 w-48 max-w-[90vw] rounded bg-bg-navbar p-1 shadow-lg">
-      <a className={itemClass} href={accountURL} rel="noreferrer">Account</a>
-      {account.logoutURL && <button type="button" className={`holm-signout ${itemClass}`} aria-disabled={busy} onClick={signOut}>
+      <a className={itemClass} href={accountURL} rel="noreferrer">{account?.signedIn === false ? 'Sign in' : 'Account'}</a>
+      {account?.signedIn && account.logoutURL && <button type="button" className={`holm-signout ${itemClass}`} aria-disabled={busy} onClick={signOut}>
         {busy ? 'Signing out…' : 'Sign out'}
       </button>}
       <p className="border-t border-border-settings px-3 py-2 text-xs text-text-muted">Documents stay in this browser.</p>
@@ -59,7 +61,7 @@ export function AccountLink() {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const request = useRef<AbortController | null>(null);
-  const guestLink = useRef<HTMLAnchorElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const {notify} = useToast();
 
@@ -97,7 +99,7 @@ export function AccountLink() {
     };
   }, [refresh]);
   useEffect(() => {
-    if (restoreFocus.current && !account?.signedIn) guestLink.current?.focus({preventScroll:true});
+    if (restoreFocus.current && !account?.signedIn) trigger.current?.focus({preventScroll:true});
     restoreFocus.current = false;
   }, [account]);
 
@@ -118,9 +120,5 @@ export function AccountLink() {
     } catch { notify('Could not confirm sign-out. Check your connection and account.'); }
     finally { pending.current = false; setBusy(false); }
   }
-  if (account?.signedIn) return <SignedInActions account={account} busy={busy} signOut={signOut} />;
-  const label = account === null ? 'Holm account' : 'Sign in to Holm';
-  return <a ref={guestLink} href={accountURL} rel="noreferrer" aria-label={label} title={label} className={triggerClass}>
-    {account === null ? <CircleUserRound size={22} aria-hidden="true" /> : <LogIn size={22} aria-hidden="true" />}
-  </a>;
+  return <AccountActions key={account?.signedIn ? 'member' : 'visitor'} account={account} busy={busy} signOut={signOut} trigger={trigger} />;
 }

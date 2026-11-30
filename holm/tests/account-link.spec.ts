@@ -12,9 +12,14 @@ test('account navigation stays in the editor tab, warns for unsaved changes, and
   await page.locator('.monaco-editor .view-lines').click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('Only in this editor tab');
-  const account = page.getByRole('link', { name: 'Sign in to Holm', exact: true });
+  const avatar = page.getByRole('button', { name: 'Holm account (signed out)' });
+  const signIn = page.getByRole('link', { name: 'Sign in', exact: true });
   const preview = page.getByTestId('preview-pane');
-  await account.focus();
+  await avatar.click();
+  await expect(signIn).toBeVisible(); await expect(page).toHaveURL(new URL('/', baseURL).href);
+  await expect(page.getByRole('button', {name:'Sign out', exact:true})).toHaveCount(0);
+  await page.keyboard.press('Escape'); await expect(avatar).toBeFocused(); await expect(signIn).toBeHidden();
+  await page.keyboard.press('Enter'); await page.keyboard.press('Tab'); await expect(signIn).toBeFocused();
   await Promise.all([
     page.waitForEvent('dialog').then(async dialog => {
       expect(dialog.type()).toBe('beforeunload');
@@ -29,8 +34,10 @@ test('account navigation stays in the editor tab, warns for unsaved changes, and
 
   await page.getByRole('button', { name: 'Save Session', exact: true }).click();
   await expect(page.getByText('Documents saved', { exact: true })).toBeVisible();
+  await expect(signIn).toBeHidden(); // Save Session dismissed the popup from outside.
+  await avatar.click();
   const request = page.waitForRequest(accountURL);
-  await account.click();
+  await signIn.click();
   await expect(page).toHaveURL(accountURL);
   expect(context.pages()).toHaveLength(1);
   const navigation = await request;

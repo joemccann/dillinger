@@ -42,12 +42,12 @@ test('member sees a real Holm image and check; stale status is cleared on sign-o
   await expect(account.locator('svg')).toHaveCount(1); // status check beside photo
   who = null;
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true})));
-  await expect(page.getByRole('link',{name:'Sign in to Holm'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Holm account (signed out)'})).toBeVisible();
   await expect(page.locator('.holm-account-link img')).toHaveCount(0);
   who = member; await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(account.locator('img')).toBeVisible();
   unavailable = true; await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.getByRole('link',{name:'Holm account', exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Holm account', exact:true})).toBeVisible();
   await expect(page.locator('.holm-account-link img')).toHaveCount(0);
 });
 

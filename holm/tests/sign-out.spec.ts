@@ -40,7 +40,10 @@ test('sign-out uses one Holm POST, handles refusal, and keeps an unsaved documen
   const pending = page.getByRole('button',{name:'Signing out…'});
   await expect(pending).toBeDisabled(); await pending.evaluate(el => (el as HTMLElement).click());
   release();
-  const guest = page.getByRole('link',{name:'Sign in to Holm'});
+  const guest = page.getByRole('button',{name:'Holm account (signed out)'});
+  await expect(guest).toHaveAttribute('aria-expanded','false');
+  await expect(guest.locator('svg')).toHaveCount(1);
+  await expect(guest.locator('svg')).toHaveClass(/\blucide-circle-user-round\b/);
   await expect(guest).toBeFocused(); await expect(page.getByRole('status',{name:'Notifications'})).toContainText('Signed out of Holm');
   expect(attempts).toBe(2); expect(context.pages()).toHaveLength(1);
   await expect(page.getByTestId('preview-pane')).toHaveText('Unsaved during sign-out');
