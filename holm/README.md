@@ -1,86 +1,60 @@
-# Dillinger
+# Dillinger on Holm
 
-Write Markdown on the left and see the formatted document on the right. Start a draft without signing in, or save it to your account and pick it up on another device.
+Run [Dillinger](https://github.com/joemccann/dillinger) on your own Holm node. Guests keep their drafts in the browser. Signed-in users can open their saved documents from any device that can reach the same instance.
 
-**[Open Dillinger](https://pea-dillinger.fazt.sh/)** · [Saving documents](#saving-documents) · [Import and export](#import-and-export) · [Self-hosting](#self-hosting-on-holm)
-
-## Saving documents
-
-**Just writing on this device?** Open the editor and start typing. As a guest, your documents stay in this browser profile for this site. You can keep writing after the editor has loaded, even if you lose your connection. Export a copy of anything you want to keep before clearing browser data.
-
-**Taking a document with you?** Sign in, write or edit a document, and wait for **Saved to your account**. Open the same Dillinger URL on your other device and sign in with the same account. Your saved documents are in the Documents list. If the editor was already open there, reload it to get the latest saved version.
-
-Autosave waits two seconds after an edit. If you turn it off, use **Save Session** before leaving. Account saves need a connection. **Saving…** means a save is still in progress; it doesn’t interrupt typing.
-
-### Moving a guest draft into your account
-
-Signing in doesn’t upload drafts from the browser. To move one, choose **Export as → Markdown** while signed out. Then sign in, import the file and save it. Signing out returns you to the guest library without storing private documents there.
-
-### If a save is interrupted
-
-- **Two devices edited the same library:** Dillinger won’t overwrite a newer save. Export your unsaved work before reloading, then bring back the edits you want to keep. Documents are available across devices, but open editors don’t update one another in real time.
-- **Your account is unreachable:** retry the connection. **Work in this browser only** opens the guest library, not an offline copy of your account. When you return to a private document, it stays hidden until your session is verified.
-- **A guest tab closed unexpectedly:** if a recovery checkpoint is available, choose **Save recovery copy** to open it as a new document. Guest recovery is local, not a backup. With autosave off, recovery is opt-in for each tab.
-
-## Import and export
-
-Import Markdown, plain text or HTML. To add an image, paste, drop or select a PNG, JPEG, GIF or WebP. Images are embedded in the document rather than uploaded separately.
-
-Under **Export as**, choose:
-
-| Format | What you get |
-| --- | --- |
-| Markdown | The editable source, suitable for moving a draft between libraries or editors. |
-| HTML | A portable HTML document. Choose **Styled HTML** to include formatting. |
-| PDF | A named A4 PDF with selectable text. It downloads directly, without a print dialog or an upload. |
-
-PDF export includes headings, lists, tables and inline raster images. External images use alt text; formulas use TeX notation. The first PDF export needs access to the site to load the renderer and fonts.
-
-An account library holds up to **200 documents and 512 KiB of encoded JSON per save**, including embedded images. The image picker accepts files up to 5 MiB and 32 megapixels, so an image that fits in the editor can still be too large for an account save.
+[Open the editor](https://pea-dillinger.fazt.sh/)
 
 ## Self-hosting on Holm
 
-`holm/` is the source for running Dillinger on a Holm node. It uses the shared editor components and supplies the browser entry point, private storage handler and packaging. **Build from the repository root and deploy `dist/holm/`, not `holm/` or `dist/holm/web/` alone.**
-
-### Build and test
-
-Use Node 22.13+ (or a newer supported LTS), npm with dev dependencies, and the Holm CLI. No `.env` file or node credentials are needed to build.
+From the repository root, build the app and validate the package:
 
 ```sh
 npm ci
 npm run build:holm
 holm app validate dist/holm --spec-v1
-npx playwright install chromium  # if Chromium is not already installed
-npm run test:holm
 ```
 
-The browser suite starts its own server on port 4173. To use an installed browser, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. To preview guest editing separately:
-
-```sh
-python3 -m http.server 4173 --bind 127.0.0.1 --directory dist/holm/web
-```
-
-Open <http://127.0.0.1:4173/>. This serves static files only; use a Holm node to test sign-in and account saves. External storage providers such as GitHub and Dropbox aren’t connected in this deployment. See the [repository README](../README.md) for the Next.js deployment and its provider configuration.
-
-### Deploy
+Use Node 22.13 or later, npm with dev dependencies, and the Holm CLI. You don’t need an `.env` file to build. Deploy **`dist/holm/`** as a single package: `web/` contains the built editor and `api/main.js` handles sessions and private documents. The node doesn’t run npm or Next.js.
 
 ```sh
 holm @<peer> app deploy dist/holm --spec-v1 --host <your-app-host>
 ```
 
-For an existing app, confirm the peer, host and app ID before using `--force` to replace the package. After deploying, sign in with a test account, save a document, and reopen it in a second browser. Check that a different account cannot see it. Package validation alone doesn’t exercise sign-in or storage.
+For a redeploy, check the peer, hostname and app ID before adding `--force`. To check account storage after deployment, save a note and open it in another browser with the same account. A different account should see its own library, not that note.
 
-Git install tags are separate from live deployments. `holm/v0.1.0` predates account storage and direct PDF export. For a new Git release, place the reviewed package under `holm/` in a separate release commit, retain upstream credit and the MIT license, validate a fresh checkout, and use a new tag rather than moving an existing one.
+## Documents
 
-### Directory guide
+Autosave runs two seconds after an edit. With autosave off, use **Save Session**. Before switching devices, wait for **Saved to your account**. Open the same site on the other device and sign in; if the editor is already open, reload it. This isn’t live collaboration: if another tab or device saves first, export your pending edits before reloading so you don’t lose them.
 
-| Path | Purpose |
-| --- | --- |
-| [`web/`](web/) | Editor startup, guest recovery, account saves, import and export. |
-| [`api/main.js`](api/main.js) | Session and workspace endpoints. Library reads and writes use the signed-in member’s private storage; writes check the library revision in a transaction. |
-| [`site/`](site/) and [`contentPages.ts`](contentPages.ts) | Prerendered homepage and reference pages. |
-| [`holm.json`](holm.json) and [`holm.symbol.svg`](holm.symbol.svg) | App metadata and Dillinger’s “D” mark. |
-| [`vite.config.mts`](vite.config.mts) and [`notices/`](notices/) | Package assembly and third-party notices. |
-| [`tests/`](tests/) | Browser tests for editing, saving, recovery, privacy and export. |
+Guest drafts stay in the browser profile where they were written. Signing in never uploads them. To move a draft into your account, export it as Markdown, sign in, then import and save it. Signing out takes you back to the guest library. **Work in this browser only** also opens that library, not an offline copy of your account.
 
-[Dillinger](https://github.com/joemccann/dillinger) is the open-source Markdown editor by Joe McCann and its contributors, distributed under the [MIT license](../LICENSE). The deployable package includes that license and notices for its bundled dependencies.
+The account limit is 200 documents and 512 KiB of encoded JSON for the **whole library**. Pasted images are part of the Markdown and count toward that limit. Guest drafts use browser storage instead; export anything you want to keep before clearing site data. If Dillinger offers **Save recovery copy** after an interruption, it restores the checkpoint as a separate document.
+
+## Files
+
+Import Markdown, plain text or HTML. **Export as** offers Markdown, HTML, Styled HTML and PDF. PDF downloads directly as an A4 file with selectable text; there’s no print dialog or document upload. Embedded raster images are included, external images use their alt text, and formulas use TeX notation. The first PDF export needs a connection to load the renderer and fonts.
+
+Account storage belongs to this Dillinger instance. For the Next.js deployment and its GitHub, Dropbox and other provider integrations, see the [main README](../README.md).
+
+## Development
+
+Edit the client in [`web/`](web/) and the session and workspace endpoints in [`api/main.js`](api/main.js). The [build configuration](vite.config.mts) packages both, along with the [reference pages](site/) and [dependency notices](notices/). Don’t edit `dist/holm/` directly; it’s regenerated by the build.
+
+After building, run the [browser tests](tests/):
+
+```sh
+npx playwright install chromium  # first run only
+npm run test:holm
+```
+
+The suite starts its own server on port 4173. To preview the guest editor without a node, serve `dist/holm/web/` instead:
+
+```sh
+python3 -m http.server 4173 --bind 127.0.0.1 --directory dist/holm/web
+```
+
+Open <http://127.0.0.1:4173/>. Stop the preview before running the tests. Static hosting doesn’t provide sign-in or account storage; those need a running Holm node.
+
+**Git installs:** `holm/v0.1.0` predates private account saves and direct PDF export. To publish a new installable version, put the validated package under `holm/` in a release commit, include the license and notices, and tag that commit without moving an existing tag.
+
+Dillinger is [MIT-licensed](../LICENSE). Copyright and contributor credits are preserved in the distribution.
