@@ -1,7 +1,7 @@
 import { DOCUMENT_CSS, getExportFilename } from '@/lib/export';
 import type { ExportFormat, ExportResult } from '../../lib/editor-export';
 
-export const pdfExportLabel = 'Print / Save as PDF';
+export const pdfExportLabel = 'PDF';
 export const acceptedImages = 'image/png,image/jpeg,image/gif,image/webp';
 
 async function portableDocument(markdown: string, title: string, styled: boolean): Promise<Document> {
@@ -27,48 +27,12 @@ async function portableDocument(markdown: string, title: string, styled: boolean
   return doc;
 }
 
-const PRINT_CSS = `
-  @page { size: A4; margin: 20mm; }
-  @media print {
-    body { padding: 0; max-width: none; overflow-wrap: anywhere; print-color-adjust: exact; }
-    pre, pre code { white-space: pre-wrap; overflow: visible; }
-    tr, img { break-inside: avoid; }
-    h1, h2, h3, h4, h5, h6 { break-after: avoid; }
-  }`;
-
-async function printDocument(markdown: string, title: string): Promise<ExportResult> {
-  // Open during the click, before the asynchronous Markdown renderer runs.
-  const preview = window.open('about:blank', '_blank');
-  if (!preview) return { kind: 'handled', notice: 'Allow pop-ups for this site to open Print / Save as PDF.' };
-  preview.opener = null;
-  try {
-    preview.document.body.textContent = 'Preparing print preview…';
-    const doc = await portableDocument(markdown, getExportFilename(title, 'pdf').slice(0, -4), true);
-    if (preview.closed) return { kind: 'handled' };
-    const style = doc.createElement('style'); style.textContent = PRINT_CSS; doc.head.append(style);
-    const target = preview.document;
-    // Install the restrictive export CSP before attaching any document content.
-    target.head.replaceChildren(...Array.from(doc.head.children, node => target.importNode(node, true)));
-    target.body.replaceWith(target.importNode(doc.body, true));
-    await Promise.all(Array.from(target.images, image => {
-      image.loading = 'eager';
-      return image.decode().catch(() => {}); // A blocked image must not prevent printing the text.
-    }));
-    if (!preview.closed) {
-      preview.addEventListener('afterprint', () => preview.close(), { once: true });
-      preview.focus();
-      preview.print();
-    }
-    return { kind: 'handled' };
-  } catch (error) {
-    preview.close();
-    throw error;
-  }
-}
-
 export async function exportDocumentFile(format: ExportFormat, markdown: string, title: string, styled = false): Promise<ExportResult> {
   if (!markdown) throw new Error('Markdown content is required');
-  if (format === 'pdf') return printDocument(markdown, title);
+  if (format === 'pdf') {
+    const [{pdfBlob}, doc] = await Promise.all([import('./pdfExport'), portableDocument(markdown,title,false)]);
+    return {kind:'download',filename:getExportFilename(title,'pdf'),blob:await pdfBlob(doc,title)};
+  }
   if (format === 'markdown') {
     return { kind: 'download', filename: getExportFilename(title, 'md'), blob: new Blob([markdown], { type: 'text/markdown;charset=utf-8' }) };
   }

@@ -21,7 +21,7 @@ function asDataURL(file: File): Promise<string> {
   });
 }
 
-// Dillinger inserts an inline data URL, not a separate attachment. Never upload it.
+// No separate image upload: the data URL travels with the Markdown when the document is saved.
 export function useImageUpload() {
   const { notify } = useToast();
   const upload = useCallback(async (file: File) => {

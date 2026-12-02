@@ -12,7 +12,7 @@ test('account navigation stays in the editor tab, warns for unsaved changes, and
   await page.locator('.monaco-editor .view-lines').click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('Only in this editor tab');
-  const avatar = page.getByRole('button', { name: 'Holm account (signed out)' });
+  const avatar = page.getByRole('button', { name: 'Account (signed out)' });
   const signIn = page.getByRole('link', { name: 'Sign in', exact: true });
   const preview = page.getByTestId('preview-pane');
   await avatar.click();

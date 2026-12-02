@@ -17,7 +17,7 @@ export function contentPages(): Plugin {
     },
     transformIndexHtml(html, context) {
       if (context.path !== '/index.html') return html;
-      return html.replace('<!-- homepage-content -->', () => content.home);
+      return html.replace('<!-- opening-screen -->', () => content.opening).replace('<!-- homepage-content -->', () => content.home);
     },
     generateBundle(_, bundle) {
       const style = Object.values(bundle).find(asset => asset.type === 'asset' && asset.names.includes('reading.css'));

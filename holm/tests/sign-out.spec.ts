@@ -30,7 +30,7 @@ test('sign-out uses one Holm POST, handles refusal, and keeps an unsaved documen
   const before = await disk();
   await page.locator('.monaco-editor .view-lines').click(); await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('Unsaved during sign-out');
-  const avatar = page.getByRole('button',{name:'Holm account (signed in)'});
+  const avatar = page.getByRole('button',{name:'Account (signed in)'});
   await avatar.click();
   const logout = page.getByRole('button',{name:'Sign out',exact:true});
   await logout.click();
@@ -40,11 +40,11 @@ test('sign-out uses one Holm POST, handles refusal, and keeps an unsaved documen
   const pending = page.getByRole('button',{name:'Signing out…'});
   await expect(pending).toBeDisabled(); await pending.evaluate(el => (el as HTMLElement).click());
   release();
-  const guest = page.getByRole('button',{name:'Holm account (signed out)'});
+  const guest = page.getByRole('button',{name:'Account (signed out)'});
   await expect(guest).toHaveAttribute('aria-expanded','false');
   await expect(guest.locator('svg')).toHaveCount(1);
   await expect(guest.locator('svg')).toHaveClass(/\blucide-circle-user-round\b/);
-  await expect(guest).toBeFocused(); await expect(page.getByRole('status',{name:'Notifications'})).toContainText('Signed out of Holm');
+  await expect(guest).toBeFocused(); await expect(page.getByRole('status',{name:'Notifications'})).toContainText('Signed out');
   expect(attempts).toBe(2); expect(context.pages()).toHaveLength(1);
   await expect(page.getByTestId('preview-pane')).toHaveText('Unsaved during sign-out');
   await expect(page.getByText('Unsaved',{exact:true})).toBeVisible();
@@ -54,7 +54,7 @@ test('sign-out uses one Holm POST, handles refusal, and keeps an unsaved documen
 test('an invalid sign-out destination is not offered', async ({page}) => {
   let url = 'https://elsewhere.invalid/auth/logout';
   await page.route('**/api/session', route => route.fulfill({json:{signedIn:true,picture:null,logoutURL:url}}));
-  await page.goto('/'); const avatar = page.getByRole('button',{name:'Holm account (signed in)'});
+  await page.goto('/'); const avatar = page.getByRole('button',{name:'Account (signed in)'});
   await avatar.click();
   await expect(page.getByRole('link',{name:'Account',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Sign out',exact:true})).toHaveCount(0);

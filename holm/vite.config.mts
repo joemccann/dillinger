@@ -14,7 +14,7 @@ if (existsSync(output) && readdirSync(output, {withFileTypes: true}).some(entry 
   throw new Error('Unexpected Holm package entry. Inspect the package before rebuilding.');
 }
 if (existsSync(api) && readdirSync(api, {withFileTypes: true}).some(entry => !entry.isFile() || entry.name !== 'main.js')) {
-  throw new Error('Unexpected entry in dist/holm/api. Only the session handler belongs here.');
+  throw new Error('Unexpected entry in dist/holm/api. Only the session and workspace handler (main.js) belongs here.');
 }
 
 export default defineConfig({
@@ -30,6 +30,8 @@ export default defineConfig({
         ['LICENSE', 'Dillinger-MIT.txt'],
         ['node_modules/monaco-editor/ThirdPartyNotices.txt', 'Monaco-ThirdPartyNotices.txt'],
         ['node_modules/monaco-vim/LICENSE.codemirror.txt', 'CodeMirror.txt'],
+        ['holm/notices/Roboto-OFL.txt', 'Roboto-OFL.txt'],
+        ['node_modules/pdfmake/LICENSE', 'pdfmake-MIT.txt'],
         ['holm/notices/KaTeX-OFL.txt', 'KaTeX-OFL.txt'],
         ['holm/notices/markdown-it-toc.txt', 'markdown-it-toc.txt'],
         ['holm/notices/KaTeX-fonts.txt', 'KaTeX-fonts.txt'],

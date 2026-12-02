@@ -1,13 +1,13 @@
 const features = [
   ['Monaco Editor', 'The same editing engine as VS Code, with Markdown highlighting, multiple cursors, and find and replace.'],
   ['Live Preview', 'See the rendered document beside its source on a wide screen.'],
-  ['Cloud Sync', 'The original site can connect to five providers. On Holm, import and export local files rather than connecting an account.'],
-  ['Export Anywhere', 'Choose Markdown, HTML, or styled HTML from the export menu. HTML downloads are sanitized. For a PDF, use Print / Save as PDF and pick your browser’s PDF destination.'],
+  ['Private Account Saves', 'Save to your account and reopen your documents on another device. Guest drafts stay in this browser.'],
+  ['Export Anywhere', 'Export your document as Markdown, HTML, styled HTML or PDF.'],
   ['Zen Mode', 'Hide the toolbar and preview to write in a single centered column. Press Escape to return.'],
   ['Editor Keybindings', 'Use the default bindings or switch to Vim in Settings. Emacs is not available in this build.'],
   ['Drag and Drop', 'Drop Markdown or HTML to open it as a document. Paste or drop a PNG, JPEG, GIF, or WebP to insert it in your text.'],
   ['Dark Mode', 'Toggle Night Mode in Settings for a darker editor and preview.'],
-  ['Auto Save', 'Save in this browser while you write, or turn Auto Save off and use Save Session explicitly.'],
+  ['Auto Save', 'Save locally as a guest or privately to your account when signed in. Turn Auto Save off to use Save Session explicitly.'],
   ['AI-Ready Formatting', 'Write prompts or documentation in Markdown, then copy the result into the tool of your choice.'],
 ];
 
@@ -32,7 +32,7 @@ const openEditor = <a href="/" className="inline-block rounded bg-plum px-6 py-3
 export function Features() {
   return <article className="mx-auto max-w-4xl px-6 py-16">
     <h1 className="mb-4 text-4xl font-bold">Features</h1>
-    <p className="mb-12 max-w-2xl text-lg text-text-muted">Write, preview, and share Markdown. Here’s what’s available in the Holm edition of Dillinger.</p>
+    <p className="mb-12 max-w-2xl text-lg text-text-muted">Write, preview, and share Markdown. Here’s what you can do in Dillinger.</p>
     <div className="grid gap-8 sm:grid-cols-2">{features.map(([name, text]) => <section key={name} className="space-y-2"><h2 className="text-xl font-semibold">{name}</h2><p className="leading-relaxed text-text-muted">{text}</p></section>)}</div>
     <div className="mt-16 border-t border-border-light pt-8 text-center"><p className="mb-4 text-text-muted">Ready to start writing?</p>{openEditor}</div>
   </article>;
@@ -41,7 +41,7 @@ export function Features() {
 export function Integrations() {
   return <article className="mx-auto max-w-4xl px-6 py-16">
     <h1 className="mb-4 text-4xl font-bold">Integrations</h1>
-    <p className="mb-12 max-w-2xl text-lg text-text-muted">The original Dillinger connects to the five services below. This Holm editor does not link cloud accounts, read remote files, or save changes back to a provider.</p>
+    <p className="mb-12 max-w-2xl text-lg text-text-muted">The original Dillinger connects to the five services below. You can save privately to your account, but this edition does not connect to those external services.</p>
     <div className="space-y-12">{providers.map(([name, text]) => <section key={name} id={name.toLowerCase().replaceAll(' ', '-')} className="border-b border-border-light pb-12 last:border-0">
       <h2 className="mb-3 text-2xl font-bold">{name}</h2><p className="leading-relaxed text-text-muted">{text}</p>
     </section>)}</div>
@@ -52,7 +52,7 @@ export function Integrations() {
 export function Compare() {
   return <article className="mx-auto max-w-4xl px-6 py-16">
     <h1 className="mb-4 text-4xl font-bold">Compare Markdown Editors</h1>
-    <p className="mb-12 max-w-2xl text-lg text-text-muted">Choosing a Markdown editor depends on your workflow. These comparisons describe the original Dillinger; the Holm edition works with local files.</p>
+    <p className="mb-12 max-w-2xl text-lg text-text-muted">Choosing a Markdown editor depends on your workflow. These comparisons describe the original Dillinger. Here, guests save in the browser and signed-in users save to their account.</p>
     <div className="space-y-6">{comparisons.map(([slug, name, text]) => <a key={slug} href={`/compare/${slug}/`} className="block rounded-lg border border-border-light p-6 transition-colors hover:border-plum">
       <h2 className="mb-2 text-xl font-semibold">Dillinger vs {name}</h2><p className="text-text-muted">{text}</p>
     </a>)}</div>
@@ -74,7 +74,7 @@ export function MarkdownForAI() {
       <p className="mb-8 max-w-2xl text-lg text-text-muted">Write and preview structured text for a model or pipeline. This editor doesn’t send your document to an AI service.</p>{openEditor}</div>
     <section className="mb-16"><h2 className="mb-8 text-2xl font-bold">Why Markdown for AI</h2><p className="leading-relaxed text-text-muted">Headings name the task, lists separate instructions, and code fences distinguish code from prose. You can inspect that structure in the preview and copy the original Markdown when it’s ready.</p></section>
     <section className="mb-16"><h2 className="mb-8 text-2xl font-bold">Use Cases</h2><div className="grid gap-8 sm:grid-cols-2">{useCases.map(([name, text]) => <div key={name}><h3 className="mb-2 text-lg font-semibold">{name}</h3><p className="leading-relaxed text-text-muted">{text}</p></div>)}</div></section>
-    <section className="mb-16"><h2 className="mb-8 text-2xl font-bold">By the Numbers</h2><div className="grid gap-8 sm:grid-cols-3">{[['3', 'direct download formats'], ['0', 'cloud connections required'], ['0', 'accounts required']].map(([n, label]) => <div key={label}><p className="text-3xl font-bold text-plum">{n}</p><p className="mt-1 font-medium">{label}</p></div>)}</div></section>
+    <section className="mb-16"><h2 className="mb-8 text-2xl font-bold">By the Numbers</h2><div className="grid gap-8 sm:grid-cols-3">{[['4', 'direct download formats'], ['0', 'cloud connections required'], ['0', 'accounts required']].map(([n, label]) => <div key={label}><p className="text-3xl font-bold text-plum">{n}</p><p className="mt-1 font-medium">{label}</p></div>)}</div></section>
     <div className="border-t border-border-light pt-8 text-center"><h2 className="mb-3 text-2xl font-bold">Write for humans. Format for machines.</h2>{openEditor}</div>
   </article>;
 }

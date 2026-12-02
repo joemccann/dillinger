@@ -6,6 +6,7 @@ import Typora from '../../app/(content)/compare/typora/page';
 import HackMD from '../../app/(content)/compare/hackmd/page';
 import MarkdownLivePreview from '../../app/(content)/compare/markdownlivepreview/page';
 import MarkLiveEdit from '../../app/(content)/compare/marklivedit/page';
+import { LoadingScreen } from '../web/LoadingScreen';
 import { HomepageContent } from './HomepageContent';
 import { Features, Compare, Integrations, MarkdownForAI, comparisons } from './ReferencePages';
 import { pages } from './pages';
@@ -34,6 +35,7 @@ function ContentDocument({ title, css, children }: { title: string; css: string;
   </body></html>;
 }
 
+export const opening = renderToStaticMarkup(<LoadingScreen message="Opening Dillinger…" />);
 export const home = renderToStaticMarkup(<HomepageContent />);
 
 export function renderPages(css: string): Record<string, string> {
@@ -46,7 +48,7 @@ export function renderPages(css: string): Record<string, string> {
   for (const [slug, name] of comparisons) {
     const Article = details[slug];
     result[`compare/${slug}/index.html`] = html(`Dillinger vs ${name}`, <>
-      <p className="mx-auto max-w-4xl px-6 pt-8 text-sm text-text-muted">This comparison describes the original editor at dillinger.io. In this Holm edition, files stay local and PDFs use your browser’s print dialog. Cloud sync and Emacs bindings are not available.</p>
+      <p className="mx-auto max-w-4xl px-6 pt-8 text-sm text-text-muted">This comparison describes the original editor at dillinger.io. Here, guests save in the browser and signed-in users save privately to their account. PDF export creates a file on your device. External storage providers and Emacs bindings are not available.</p>
       <Article />
     </>);
   }

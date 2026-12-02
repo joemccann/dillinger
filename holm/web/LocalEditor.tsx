@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Upload, X } from 'lucide-react';
+import { useWorkspace } from './memberWorkspace';
 import { AccountLink } from './AccountLink';
 import { Navbar } from '@/components/navbar/Navbar';
 import { DocumentTitle } from '@/components/editor/DocumentTitle';
@@ -21,6 +22,8 @@ function focusSidebarToggle() {
 }
 
 export function LocalEditor() {
+  const {member, saving, error:memberError} = useWorkspace();
+  const dirty = useStore(s => s.isDirty);
   const sidebar = useStore(s => s.sidebarOpen);
   const preview = useStore(s => s.previewVisible);
   const settings = useStore(s => s.settingsOpen);
@@ -138,7 +141,9 @@ export function LocalEditor() {
         </div>
         <DocumentTitle />
       </>}
-      <DraftRecovery />
+      {member && <p role="status" className="px-4 py-1 text-xs text-text-muted">{saving ? 'Saving…' : dirty ? 'Unsaved account changes' : 'Saved to your account'}</p>}
+      {!member && <DraftRecovery />}
+      {memberError && <div role="alert" className="px-4 py-2">{memberError} <button className="underline" onClick={downloadRecovery}>Export workspace</button></div>}
       {preferenceError && <div className="border-b bg-bg-primary px-4 py-2 text-sm">
         <p role="alert" aria-label="Preference storage">{preferenceError}</p>
         {recoveryAction !== 'reload' && <button className="min-h-11 underline" onClick={savePreferences}>Retry preferences</button>}
@@ -159,7 +164,7 @@ export function LocalEditor() {
       {!zen && <div id="logobar" aria-hidden="true" />}
     </section>
     <KeyboardShortcuts isOpen={shortcutsOpen} onClose={store().toggleShortcuts} />
-    <SettingsModal><JournalConsent /></SettingsModal>
+    <SettingsModal>{!member && <JournalConsent />}</SettingsModal>
     <DeleteConfirmModal isOpen={confirmDelete} documentTitle={title} onClose={() => setConfirmDelete(false)} onConfirm={() => {
       const { currentDocument, documents, deleteDocument } = store();
       if (currentDocument && documents.length > 1) deleteDocument(currentDocument.id);

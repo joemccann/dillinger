@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Check, CircleUserRound } from 'lucide-react';
+import { useWorkspace } from './memberWorkspace';
+import { useStore } from '@/stores/store';
 import { useToast } from '@/components/ui/Toast';
 
 type Account = { signedIn: boolean; picture: string | null; logoutURL: string | null };
@@ -27,7 +29,7 @@ function AccountActions({account, signOut, busy, trigger}: {
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const label = account === null ? 'Holm account' : `Holm account (signed ${account.signedIn ? 'in' : 'out'})`;
+  const label = account === null ? 'Account' : `Account (signed ${account.signedIn ? 'in' : 'out'})`;
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
@@ -51,7 +53,7 @@ function AccountActions({account, signOut, busy, trigger}: {
       {account?.signedIn && account.logoutURL && <button type="button" className={`holm-signout ${itemClass}`} aria-disabled={busy} onClick={signOut}>
         {busy ? 'Signing out…' : 'Sign out'}
       </button>}
-      <p className="border-t border-border-settings px-3 py-2 text-xs text-text-muted">Documents stay in this browser.</p>
+      <p className="border-t border-border-settings px-3 py-2 text-xs text-text-muted">{useWorkspace.getState().member ? 'Documents save privately to your account.' : 'Documents stay in this browser.'}</p>
     </div>
   </div>;
 }
@@ -73,6 +75,14 @@ export function AccountLink() {
     try {
       const response = await fetch('/api/session', { credentials: 'same-origin', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal });
       const data = response.ok && response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : null;
+      if (controller.signal.aborted) return null;
+      const activeMember = useWorkspace.getState().member;
+      if (activeMember && data && (data.signedIn === false || data.memberId !== activeMember)) {
+        document.documentElement.style.visibility = 'hidden';
+        useStore.setState({isDirty:false});
+        location.reload();
+        return null;
+      }
       if (typeof data?.signedIn === 'boolean') next = {
         signedIn: data.signedIn,
         picture: data.signedIn ? localURL(data.picture, /^(?:\/auth\/avatar|\/_holm\/members\/[^/]+\/avatar)$/) : null,
@@ -105,6 +115,7 @@ export function AccountLink() {
 
   async function signOut() {
     if (!account?.logoutURL || pending.current) return;
+    if (useWorkspace.getState().member && useStore.getState().isDirty && !window.confirm('Sign out and discard unsaved account edits? Cancel to save or export first.')) return;
     pending.current = true; setBusy(true); request.current?.abort();
     try {
       const response = await fetch(account.logoutURL, {
@@ -112,11 +123,14 @@ export function AccountLink() {
         headers: {Accept: 'application/json'}, cache: 'no-store', referrerPolicy: 'same-origin',
       });
       if (!response.ok) throw new Error();
+      if (useWorkspace.getState().member) {
+        document.documentElement.style.visibility = 'hidden'; useStore.setState({isDirty:false}); location.reload(); return;
+      }
       restoreFocus.current = true;
       // Recheck the cookie via Holm. A reload would destroy an unsaved manual-mode draft.
       const session = await refresh();
       if (session?.signedIn !== false) throw new Error();
-      notify('Signed out of Holm');
+      notify('Signed out');
     } catch { notify('Could not confirm sign-out. Check your connection and account.'); }
     finally { pending.current = false; setBusy(false); }
   }

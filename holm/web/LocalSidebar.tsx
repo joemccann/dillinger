@@ -3,6 +3,7 @@ import { ChevronRight, FileText, Plus, Save, Trash2, X } from 'lucide-react';
 import { DocumentList } from '@/components/sidebar/DocumentList';
 import { useStore } from '@/stores/store';
 import { useToast } from '@/components/ui/Toast';
+import { useWorkspace, saveMember } from './memberWorkspace';
 import { saveSession } from './session';
 
 const action = 'flex w-full items-center justify-center gap-2 rounded px-4 py-2 font-medium transition-all enabled:hover:opacity-90 enabled:active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-plum';
@@ -18,7 +19,8 @@ export function LocalSidebar({ onClose, onDelete }: Props) {
   const create = useStore(s => s.createDocument);
   const { notify } = useToast();
   async function handleSave() {
-    if (await saveSession()) notify('Documents saved');
+    if (useWorkspace.getState().member) { if (await saveMember()) notify('Saved to your account'); }
+    else if (await saveSession()) notify('Documents saved');
   }
   return <>
     <div className="absolute inset-0 z-overlay bg-black/50 sm:hidden" aria-hidden="true" onClick={onClose} />
