@@ -1,0 +1,17 @@
+/* The upstream toolbar uses viewport breakpoints. Here the open sidebar can
+   leave it phone-sized even on a tablet; collapse labels at the actual width. */
+.editor-workspace { isolation: isolate; }
+.editor-toolbar { container: toolbar / inline-size; position: relative; z-index: 6; }
+@container toolbar (max-width: 680px) {
+  .editor-toolbar nav { padding-inline: 4px; }
+  .editor-toolbar nav > div { gap: 0; }
+  .editor-toolbar nav span { display: none; }
+  .editor-toolbar nav button:not([role="menuitem"]):not(.holm-signout),
+  .editor-toolbar .holm-account-link {
+    display: inline-grid;
+    place-items: center;
+    width: min(44px, calc((100cqi - 8px) / 9));
+    min-height: 44px;
+    padding: 0;
+  }
+}

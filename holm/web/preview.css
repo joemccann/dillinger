@@ -1,0 +1,5 @@
+/* Tailwind removes list markers for UI lists. In rendered Markdown use the
+   browser's list styles, including nesting and ordered-list start values. */
+.preview-html :is(ul, ol) {
+  list-style-type: revert;
+}

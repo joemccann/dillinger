@@ -1,8 +1,6 @@
 import { replaceExtension, sanitizeDownloadFilename } from "@/lib/document";
 
-const STYLED_EXPORT_CSS = `
-  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
-
+export const DOCUMENT_CSS = `
   body {
     font-family: Georgia, Cambria, serif;
     font-size: 14px;
@@ -89,7 +87,7 @@ export function renderHtmlDocument({
   html: string;
   styled?: boolean;
 }): string {
-  const styleTag = styled ? `<style>${STYLED_EXPORT_CSS}</style>` : "";
+  const styleTag = styled ? `<style>@import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");\n${DOCUMENT_CSS}</style>` : "";
 
   return `<!DOCTYPE html>
 <html lang="en">

@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="https://pea-dillinger.fazt.sh/"><strong>Open Dillinger</strong></a> ·
   <a href="#quick-start"><strong>Get Started</strong></a> ·
   <a href="#features"><strong>Features</strong></a> ·
   <a href="#cloud-integrations"><strong>Integrations</strong></a> ·
@@ -183,6 +184,12 @@ Each provider requires OAuth configuration.
 
 ## 🚢 Deployment
 
+### Holm
+
+[Run Dillinger on your own Holm node](holm/README.md#self-hosting-on-holm) for browser-local guest drafts, private account saves across devices, and direct PDF export.
+
+### Next.js
+
 Update all OAuth callbacks:
 
 ```bash
@@ -260,5 +267,4 @@ PRs welcome. Open an issue first for major changes.
 ---
 
 ## 📄 License
-
-MIT
+[Dillinger](https://github.com/joemccann/dillinger) by Joe McCann and its contributors is available under the [MIT license](LICENSE).

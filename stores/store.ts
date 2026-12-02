@@ -3,6 +3,11 @@ import type * as Monaco from "monaco-editor";
 import { Document, UserSettings, DEFAULT_SETTINGS, DEFAULT_DOCUMENT_BODY } from "@/lib/types";
 import { DEFAULT_DOCUMENT_TITLE } from "@/lib/document";
 
+// Report the cause separately from an explicit whole-session save. The Next.js
+// store keeps its legacy policy; deployment adapters may bind a narrower writer.
+export type StoreChange = { kind: 'settings' } | { kind: 'select' } | { kind: 'body' } |
+  { kind: 'create' | 'delete' | 'rename'; id: string };
+
 interface AppState {
   // Documents
   documents: Document[];
@@ -47,6 +52,7 @@ interface AppState {
   // Persistence
   hydrate: () => void;
   persist: () => void;
+  persistChange: (change: StoreChange) => void;
 }
 
 const createDefaultDocument = (): Document => ({
@@ -78,7 +84,7 @@ export const useStore = create<AppState>((set, get) => ({
       documents: [...state.documents, newDoc],
       currentDocument: newDoc,
     }));
-    get().persist();
+    get().persistChange({ kind: 'create', id: newDoc.id });
   },
 
   createImportedDocument: (title: string, body: string) => {
@@ -92,14 +98,14 @@ export const useStore = create<AppState>((set, get) => ({
       documents: [...state.documents, newDoc],
       currentDocument: newDoc,
     }));
-    get().persist();
+    get().persistChange({ kind: 'create', id: newDoc.id });
   },
 
   selectDocument: (id: string) => {
     const doc = get().documents.find((d) => d.id === id);
     if (doc) {
       set({ currentDocument: doc });
-      get().persist();
+      get().persistChange({ kind: 'select' });
     }
   },
 
@@ -113,7 +119,7 @@ export const useStore = create<AppState>((set, get) => ({
     }
 
     set({ documents: filtered, currentDocument: newCurrent });
-    get().persist();
+    get().persistChange({ kind: 'delete', id });
   },
 
   updateDocumentBody: (body: string) => {
@@ -138,7 +144,7 @@ export const useStore = create<AppState>((set, get) => ({
     );
 
     set({ currentDocument: updated, documents: updatedDocs });
-    get().persist();
+    get().persistChange({ kind: 'rename', id: updated.id });
   },
 
   setEditorInstance: (editor) => set({ editorInstance: editor }),
@@ -169,7 +175,7 @@ export const useStore = create<AppState>((set, get) => ({
     );
 
     set({ currentDocument: updated, documents: updatedDocs });
-    get().persist();
+    get().persistChange({ kind: 'body' });
   },
 
   // Settings Actions
@@ -177,7 +183,7 @@ export const useStore = create<AppState>((set, get) => ({
     set((state) => ({
       settings: { ...state.settings, ...newSettings },
     }));
-    get().persist();
+    get().persistChange({ kind: 'settings' });
   },
 
   // UI Actions
@@ -222,6 +228,8 @@ export const useStore = create<AppState>((set, get) => ({
       console.error("Failed to hydrate state:", e);
     }
   },
+
+  persistChange: () => get().persist(),
 
   persist: () => {
     if (typeof window === "undefined") return;

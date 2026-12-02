@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useStore } from "@/stores/store";
 import { X } from "lucide-react";
 
-export function SettingsModal() {
+export function SettingsModal({ children }: { children?: ReactNode }) {
   const settingsOpen = useStore((state) => state.settingsOpen);
   const settings = useStore((state) => state.settings);
   const toggleSettings = useStore((state) => state.toggleSettings);
@@ -22,20 +22,24 @@ export function SettingsModal() {
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    closeButtonRef.current?.focus();
+    const trigger = document.activeElement;
+    closeButtonRef.current?.focus({ preventScroll: true });
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [settingsOpen, toggleSettings]);
 
   return (
     <div
-      className={`fixed inset-0 z-settings transition-opacity duration-300
+      ref={node => { if (node) node.inert = !settingsOpen; }}
+      aria-hidden={!settingsOpen || undefined}
+      className={`fixed inset-0 z-settings overflow-hidden transition-opacity duration-300 motion-reduce:transition-none
                   ${settingsOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
       style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-      role="dialog"
-      aria-modal="true"
+      role={settingsOpen ? 'dialog' : undefined}
+      aria-modal={settingsOpen || undefined}
       aria-labelledby="settings-title"
     >
       <div
@@ -45,8 +49,8 @@ export function SettingsModal() {
       />
 
       <div
-        className={`absolute right-0 top-0 h-full w-80 bg-bg-navbar shadow-xl
-                    transition-transform duration-300
+        className={`absolute right-0 top-0 h-full w-80 max-w-full overflow-y-auto bg-bg-navbar shadow-xl
+                    transition-transform duration-300 motion-reduce:transition-none
                     ${settingsOpen ? "translate-x-0" : "translate-x-full"}`}
         style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
       >
@@ -71,6 +75,8 @@ export function SettingsModal() {
             checked={settings.enableAutoSave}
             onChange={(v) => updateSettings({ enableAutoSave: v })}
           />
+
+          {children}
 
           {/* Word Count */}
           <SettingToggle
@@ -170,8 +176,8 @@ function SettingToggle({
         }`}
       >
         <span
-          className={`absolute top-1 size-4 rounded-full bg-white transition-transform ${
-            checked ? "left-7" : "left-1"
+          className={`absolute left-1 top-1 size-4 rounded-full bg-white transition-transform motion-reduce:transition-none ${
+            checked ? "translate-x-6" : "translate-x-0"
           }`}
         />
       </button>
