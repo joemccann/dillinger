@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, type ReactNode } from "react";
 import { useStore } from "@/stores/store";
 import { useToast } from "@/components/ui/Toast";
 import { useImageUpload } from "@/hooks/useImageUpload";
@@ -20,15 +20,9 @@ import {
   HelpCircle,
 } from "lucide-react";
 
-type ExportFormat = "markdown" | "html" | "pdf";
+import { acceptedImages, exportDocumentFile, pdfExportLabel, type ExportFormat } from '@/lib/editor-export';
 
-function getDownloadFilename(response: Response, fallback: string): string {
-  const contentDisposition = response.headers.get("Content-Disposition");
-  const match = contentDisposition?.match(/filename="?([^"]+)"?/i);
-  return match?.[1] || fallback;
-}
-
-export function Navbar() {
+export function Navbar({ children }: { children?: ReactNode }) {
   const toggleSidebar = useStore((state) => state.toggleSidebar);
   const toggleSettings = useStore((state) => state.toggleSettings);
   const togglePreview = useStore((state) => state.togglePreview);
@@ -82,26 +76,16 @@ export function Navbar() {
     try {
       notify(`Preparing ${formatLabel}...`);
 
-      const response = await fetch(`/api/export/${format}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          markdown: currentDocument.body,
-          title: currentDocument.title,
-          styled: options?.styled,
-        }),
-      });
-
-      if (!response.ok) throw new Error("Export failed");
-
-      const blob = await response.blob();
+      const result = await exportDocumentFile(format, currentDocument.body, currentDocument.title, options?.styled);
+      if (result.kind === 'handled') {
+        if (result.notice) notify(result.notice);
+        return; // A print dialog cannot tell us whether the user saved or cancelled.
+      }
+      const { blob, filename } = result;
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = getDownloadFilename(
-        response,
-        `${currentDocument.title}.${format === "markdown" ? "md" : format}`
-      );
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
 
@@ -261,7 +245,7 @@ export function Navbar() {
                            focus-visible:outline-none focus-visible:bg-bg-highlight"
               >
                 <FileType size={16} />
-                PDF
+                {pdfExportLabel}
               </button>
             </div>
           )}
@@ -310,6 +294,7 @@ export function Navbar() {
         >
           <HelpCircle size={20} />
         </button>
+        {children}
       </div>
 
       <input
@@ -323,7 +308,7 @@ export function Navbar() {
       <input
         ref={imageInputRef}
         type="file"
-        accept="image/*"
+        accept={acceptedImages}
         data-testid="image-import-input"
         className="hidden"
         onChange={handleImageSelection}

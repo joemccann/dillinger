@@ -1,0 +1,27 @@
+.editor-loading {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #373d49;
+}
+.editor-loading-content {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  font: 500 0.9375rem/1.4 system-ui, sans-serif;
+  visibility: hidden;
+  animation: dillinger-reveal 0s 300ms forwards;
+}
+.editor-loading-mark {
+  width: 32px;
+  height: 32px;
+  background: #373d49;
+  mask: url('../holm.symbol.svg') center / contain no-repeat;
+}
+@keyframes dillinger-reveal { to { visibility: visible; } }
+@media (prefers-reduced-motion: no-preference) {
+  .editor-loading-mark { animation: dillinger-breathe 1.6s 300ms ease-in-out infinite alternate; }
+  @keyframes dillinger-breathe { to { opacity: .55; } }
+}

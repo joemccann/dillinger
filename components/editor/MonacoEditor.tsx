@@ -7,7 +7,7 @@ import { useStore } from "@/stores/store";
 import { countDocumentStats } from "@/lib/document";
 import { useImageUpload } from "@/hooks/useImageUpload";
 
-export function MonacoEditor() {
+export function MonacoEditor({ externalAutosave = false }: { externalAutosave?: boolean } = {}) {
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
   const keybindingRef = useRef<{ dispose: () => void } | null>(null);
   const keybindingStatusRef = useRef<HTMLDivElement>(null);
@@ -140,37 +140,23 @@ export function MonacoEditor() {
     return () => disposable.dispose();
   }, [enableScrollSync, setEditorScrollPercent, setEditorTopLine]);
 
-  useEffect(() => {
+  const handlePaste = async (event: React.ClipboardEvent<HTMLDivElement>) => {
     const editor = editorRef.current;
-    if (!editor) return;
-
-    const domNode = editor.getDomNode();
-    if (!domNode) return;
-
-    const handlePaste = async (event: ClipboardEvent) => {
-      if (!event.clipboardData?.items) return;
-
-      const result = await uploadFromClipboard(event.clipboardData.items);
-      if (!result) return;
-
-      event.preventDefault();
-
-      const selection = editor.getSelection();
-      if (!selection) return;
-
-      editor.executeEdits("dillinger-image-paste", [
-        {
-          range: selection,
-          text: `\n${result.markdown}\n`,
-          forceMoveMarkers: true,
-        },
-      ]);
-      editor.focus();
-    };
-
-    domNode.addEventListener("paste", handlePaste);
-    return () => domNode.removeEventListener("paste", handlePaste);
-  }, [uploadFromClipboard]);
+    const items = event.clipboardData.items;
+    if (!editor || !Array.from(items).some(item => item.kind === 'file' && item.type.startsWith('image/'))) return;
+    // Capture on the wrapper, before Monaco's own capture listener consumes files.
+    // Ordinary text paste must still reach Monaco unchanged.
+    event.preventDefault();
+    event.stopPropagation();
+    const id = currentDocument?.id;
+    const result = await uploadFromClipboard(items);
+    const latest = useStore.getState();
+    if (!result || editor !== latest.editorInstance || id !== latest.currentDocument?.id) return;
+    const range = editor.getSelection();
+    if (!range) return;
+    editor.executeEdits('dillinger-image-paste', [{ range, text: `\n${result.markdown}\n`, forceMoveMarkers: true }]);
+    editor.focus();
+  };
 
   const handleChange: OnChange = useCallback(
     (value: string | undefined) => {
@@ -179,7 +165,7 @@ export function MonacoEditor() {
       updateDocumentBody(value);
 
       // Debounced auto-save
-      if (enableAutoSave) {
+      if (enableAutoSave && !externalAutosave) {
         if (debounceRef.current) {
           clearTimeout(debounceRef.current);
         }
@@ -188,7 +174,7 @@ export function MonacoEditor() {
         }, 2000);
       }
     },
-    [updateDocumentBody, persist, enableAutoSave]
+    [updateDocumentBody, persist, enableAutoSave, externalAutosave]
   );
 
   const editorOptions = useMemo(
@@ -230,7 +216,7 @@ export function MonacoEditor() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1" data-testid="editor-pane">
+      <div className="min-h-0 flex-1" data-testid="editor-pane" onPasteCapture={handlePaste}>
         <Editor
           height="100%"
           language="markdown"

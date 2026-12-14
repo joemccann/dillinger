@@ -1,0 +1,5 @@
+/* Keep the original plum and gray palette; these darker shades remain readable
+   for small type on a white article surface. Editor chrome is unaffected. */
+.reading .text-text-muted { color: #596575; }
+.reading .text-plum { color: #097465; }
+.reading a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
