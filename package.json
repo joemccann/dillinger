@@ -17,7 +17,7 @@
     "verify": "npm run lint && npm run typecheck && npm run test:unit && npm run test:e2e"
   },
   "dependencies": {
-    "@auth/prisma-adapter": "^2.11.1",
+    "@auth/prisma-adapter": "^2.11.3",
     "@monaco-editor/react": "^4.7.0",
     "@prisma/adapter-pg": "^7.7.0",
     "@prisma/client": "^7.7.0",
@@ -47,7 +47,7 @@
     "monaco-emacs": "^0.3.0",
     "monaco-vim": "^0.4.4",
     "next": "16.2.3",
-    "next-auth": "^5.0.0-beta.30",
+    "next-auth": "^5.0.0-beta.32",
     "pg": "^8.20.0",
     "prisma": "^7.7.0",
     "puppeteer-core": "^24.39.0",
