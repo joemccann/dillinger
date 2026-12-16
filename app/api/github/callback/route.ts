@@ -3,16 +3,26 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getAppUrl } from "@/lib/env";
+import { getOAuthStateCookieName, verifyOAuthState } from "@/lib/oauth-state";
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get("code");
+  const state = searchParams.get("state");
   const error = searchParams.get("error");
 
   const baseUrl = getAppUrl();
+  const cookieStore = await cookies();
+  const stateCookieName = getOAuthStateCookieName("github");
+  const expectedState = cookieStore.get(stateCookieName)?.value;
+  cookieStore.delete(stateCookieName);
 
   if (error) {
-    return NextResponse.redirect(`${baseUrl}?github_error=${error}`);
+    return NextResponse.redirect(`${baseUrl}?github_error=${encodeURIComponent(error)}`);
+  }
+
+  if (!verifyOAuthState(expectedState, state)) {
+    return NextResponse.redirect(`${baseUrl}?github_error=invalid_state`);
   }
 
   if (!code) {
@@ -46,7 +56,6 @@ export async function GET(request: NextRequest) {
     }
 
     // Store token in HTTP-only cookie
-    const cookieStore = await cookies();
     cookieStore.set("github_token", tokenData.access_token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

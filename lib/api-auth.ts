@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { hashApiKey } from "@/lib/api-keys";
 import { prisma } from "@/lib/prisma";
@@ -6,6 +7,12 @@ import { rateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 interface AuthResult {
   error: NextResponse | null;
   headers: Record<string, string>;
+}
+
+function timingSafeStringEqual(a: string, b: string): boolean {
+  const digestA = crypto.createHash("sha256").update(a).digest();
+  const digestB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(digestA, digestB);
 }
 
 export async function validateApiKey(request: NextRequest): Promise<AuthResult> {
@@ -88,7 +95,7 @@ function validateLegacyKey(token: string): AuthResult {
     };
   }
 
-  if (token !== apiKey) {
+  if (!timingSafeStringEqual(token, apiKey)) {
     return {
       error: NextResponse.json({ error: "Invalid API key" }, { status: 403 }),
       headers: {},

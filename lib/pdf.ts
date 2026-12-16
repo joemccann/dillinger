@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import chromium from "@sparticuz/chromium";
 import puppeteer from "puppeteer-core";
-import { renderHtmlDocument } from "@/lib/export";
+import { PDF_EXPORT_CSP, renderHtmlDocument } from "@/lib/export";
 import { renderMarkdown } from "@/lib/markdown";
+import { isSafePdfRequestUrl } from "@/lib/ssrf";
 
 const PDF_OPTIONS = {
   format: "A4" as const,
@@ -83,6 +84,7 @@ export async function renderPdfBuffer({
     title,
     html: renderedMarkdown,
     styled: true,
+    csp: PDF_EXPORT_CSP,
   });
 
   const executablePath = await resolveChromeExecutablePath();
@@ -90,7 +92,26 @@ export async function renderPdfBuffer({
 
   try {
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" });
+    await page.setJavaScriptEnabled(false);
+    await page.setRequestInterception(true);
+
+    page.on("request", async (request) => {
+      try {
+        const safe = await isSafePdfRequestUrl(request.url());
+        if (safe) {
+          await request.continue();
+        } else {
+          await request.abort("blockedbyclient");
+        }
+      } catch {
+        await request.abort("blockedbyclient").catch(() => {});
+      }
+    });
+
+    await page.setContent(html, {
+      waitUntil: "networkidle0",
+      timeout: 15000,
+    });
     await page.emulateMediaType("screen");
     const pdf = await page.pdf(PDF_OPTIONS);
 
