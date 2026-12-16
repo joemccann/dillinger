@@ -80,6 +80,7 @@
     "vitest": "^4.0.18"
   },
   "overrides": {
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "monaco-editor": "0.55.1"
   }
 }
