@@ -8,7 +8,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "start:test": "next start -H 127.0.0.1 -p 3005",
-    "lint": "next lint",
+    "lint": "eslint app components hooks lib stores auth.ts auth.config.ts proxy.ts --ext .ts,.tsx,.js,.jsx",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",

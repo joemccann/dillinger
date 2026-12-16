@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { GitHubModal } from "@/components/modals/GitHubModal";
+import type { useGitHub } from "@/hooks/useGitHub";
 import { useStore } from "@/stores/store";
 
 const mockFetchOrgs = vi.fn();
@@ -16,7 +17,9 @@ const mockSetCurrent = vi.fn();
 const mockReset = vi.fn();
 const mockDisconnect = vi.fn();
 
-const connectedDefaults = {
+type GitHubHookState = ReturnType<typeof useGitHub>;
+
+const connectedDefaults: GitHubHookState = {
   isConnected: true,
   isLoading: false,
   user: { login: "testuser", name: "Test User", avatar_url: "" },
@@ -37,7 +40,7 @@ const connectedDefaults = {
   reset: mockReset,
 };
 
-let githubOverrides: Partial<typeof connectedDefaults> = {};
+let githubOverrides: Partial<GitHubHookState> = {};
 
 vi.mock("@/hooks/useGitHub", () => ({
   useGitHub: () => ({ ...connectedDefaults, ...githubOverrides }),
@@ -266,9 +269,6 @@ describe("GitHubModal", () => {
 
     it("selecting a file calls fetchFileContent and imports the document", async () => {
       const user = userEvent.setup();
-      const mockNotify = vi.fn();
-
-      vi.mocked(await import("@/components/ui/Toast")).useToast = () => ({ notify: mockNotify }) as any;
 
       mockFetchFileContent.mockResolvedValue({ content: "# Imported content", sha: "abc" });
 
@@ -469,7 +469,7 @@ describe("GitHubModal", () => {
     it("does not save when no current document exists", async () => {
       const user = userEvent.setup();
 
-      useStore.setState({ currentDocument: null }, true);
+      useStore.setState({ currentDocument: null });
 
       githubOverrides = {
         repos: [{ name: "my-repo", full_name: "testuser/my-repo", private: false, default_branch: "main" }],

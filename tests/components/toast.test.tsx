@@ -70,7 +70,11 @@ describe("Toast", () => {
     act(() => {
       vi.advanceTimersByTime(2000);
     });
+    expect(screen.getByText("Temporary").parentElement).toHaveClass("opacity-0");
 
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
     expect(screen.queryByText("Temporary")).not.toBeInTheDocument();
   });
 
@@ -86,9 +90,15 @@ describe("Toast", () => {
       vi.advanceTimersByTime(2999);
     });
     expect(screen.getByText("Default timing")).toBeVisible();
+    expect(screen.getByText("Default timing").parentElement).not.toHaveClass("opacity-0");
 
     act(() => {
       vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByText("Default timing").parentElement).toHaveClass("opacity-0");
+
+    act(() => {
+      vi.advanceTimersByTime(150);
     });
     expect(screen.queryByText("Default timing")).not.toBeInTheDocument();
   });
@@ -98,6 +108,9 @@ describe("Toast", () => {
 
     await act(async () => {
       screen.getByRole("button", { name: "First" }).click();
+    });
+    act(() => {
+      vi.advanceTimersByTime(1);
     });
     await act(async () => {
       screen.getByRole("button", { name: "Second" }).click();
@@ -117,6 +130,11 @@ describe("Toast", () => {
 
     await act(async () => {
       screen.getByRole("button", { name: "Dismiss notification" }).click();
+    });
+    expect(screen.getByText("Dismissible").parentElement).toHaveClass("opacity-0");
+
+    act(() => {
+      vi.advanceTimersByTime(150);
     });
     expect(screen.queryByText("Dismissible")).not.toBeInTheDocument();
   });

@@ -55,9 +55,12 @@ describe("SettingsModal", () => {
     expect(nightModeSwitch).toHaveAttribute("aria-checked", "true");
   });
 
-  it("does not render when settingsOpen is false", () => {
+  it("hides the dialog off-screen and disables pointer events when settingsOpen is false", () => {
     render(<SettingsModal />);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    const dialog = screen.getByRole("dialog", { name: "Settings" });
+    expect(dialog).toHaveClass("opacity-0", "pointer-events-none");
+    expect(dialog).not.toHaveClass("opacity-100");
+    expect(dialog.querySelector(".translate-x-full")).toBeInTheDocument();
   });
 
   it("toggles auto-save setting", async () => {

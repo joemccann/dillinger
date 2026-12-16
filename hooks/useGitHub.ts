@@ -114,7 +114,7 @@ export function useGitHub() {
         current: initialCurrent,
       }));
       notify("Disconnected from GitHub");
-    } catch (error) {
+    } catch {
       notify("Failed to disconnect");
     }
   }, [notify]);
@@ -128,7 +128,7 @@ export function useGitHub() {
       if (response.ok) {
         setState((s) => ({ ...s, orgs: data }));
       }
-    } catch (error) {
+    } catch {
       notify("Failed to fetch organizations");
     }
   }, [notify]);
@@ -149,7 +149,7 @@ export function useGitHub() {
             current: { ...initialCurrent, owner },
           }));
         }
-      } catch (error) {
+      } catch {
         notify("Failed to fetch repositories");
       }
     },
