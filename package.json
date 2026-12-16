@@ -32,7 +32,7 @@
     "dompurify": "^3.3.1",
     "dropbox": "^10.34.0",
     "highlight.js": "^11.11.1",
-    "katex": "^0.16.38",
+    "katex": "^0.18.2",
     "lucide-react": "^0.562.0",
     "markdown-it": "^14.2.0",
     "markdown-it-abbr": "^2.0.0",
