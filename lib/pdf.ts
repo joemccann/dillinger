@@ -109,7 +109,7 @@ export async function renderPdfBuffer({
     });
 
     await page.setContent(html, {
-      waitUntil: "networkidle0",
+      waitUntil: "load",
       timeout: 15000,
     });
     await page.emulateMediaType("screen");
