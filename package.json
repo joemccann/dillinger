@@ -47,7 +47,7 @@
     "monaco-emacs": "^0.3.0",
     "monaco-vim": "^0.4.4",
     "next": "16.2.3",
-    "next-auth": "^5.0.0-beta.30",
+    "next-auth": "^5.0.0-beta.32",
     "pg": "^8.20.0",
     "prisma": "^7.7.0",
     "puppeteer-core": "^24.39.0",
