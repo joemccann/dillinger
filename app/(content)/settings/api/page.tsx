@@ -15,7 +15,7 @@ export default async function ApiKeysPage() {
   const session = await auth();
   if (!session?.user?.id) return null;
 
-  const keys = await prisma.apiKey.findMany({
+  const rawKeys = await prisma.apiKey.findMany({
     where: { userId: session.user.id, revokedAt: null },
     select: {
       id: true,
@@ -26,6 +26,12 @@ export default async function ApiKeysPage() {
     },
     orderBy: { createdAt: "desc" },
   });
+
+  const keys = rawKeys.map((key) => ({
+    ...key,
+    createdAt: key.createdAt.toISOString(),
+    lastUsedAt: key.lastUsedAt ? key.lastUsedAt.toISOString() : null,
+  }));
 
   return (
     <div>
