@@ -1,4 +1,5 @@
 import { replaceExtension, sanitizeDownloadFilename } from "@/lib/document";
+import { escapeHtml, sanitizeRenderedHtml } from "@/lib/sanitize";
 
 const STYLED_EXPORT_CSS = `
   @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
@@ -80,15 +81,25 @@ export function getExportFilename(title: string | undefined, extension: string):
   return sanitizeDownloadFilename(replaceExtension(safeTitle, extension));
 }
 
+export const PDF_EXPORT_CSP =
+  "default-src 'none'; style-src 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com data:; img-src https: data:; base-uri 'none'; form-action 'none';";
+
 export function renderHtmlDocument({
   title,
   html,
   styled,
+  csp,
 }: {
   title?: string;
   html: string;
   styled?: boolean;
+  csp?: string;
 }): string {
+  const safeTitle = escapeHtml(title || "Document");
+  const safeHtml = sanitizeRenderedHtml(html);
+  const cspTag = csp
+    ? `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">`
+    : "";
   const styleTag = styled ? `<style>${STYLED_EXPORT_CSS}</style>` : "";
 
   return `<!DOCTYPE html>
@@ -96,11 +107,12 @@ export function renderHtmlDocument({
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title || "Document"}</title>
+  ${cspTag}
+  <title>${safeTitle}</title>
   ${styleTag}
 </head>
 <body id="preview">
-${html}
+${safeHtml}
 </body>
 </html>`;
 }

@@ -54,6 +54,7 @@
     "puppeteer-core": "^24.39.0",
     "react": "^18",
     "react-dom": "^18",
+    "sanitize-html": "^2.18.2",
     "tailwind-merge": "^3.4.0",
     "turndown": "^7.2.2",
     "zustand": "^5.0.10"
@@ -67,6 +68,7 @@
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "@types/sanitize-html": "^2.16.2",
     "@vitest/coverage-v8": "^4.1.2",
     "eslint": "^8",
     "eslint-config-next": "14.2.35",
