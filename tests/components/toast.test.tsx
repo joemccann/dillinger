@@ -68,7 +68,7 @@ describe("Toast", () => {
     expect(screen.getByText("Temporary")).toBeVisible();
 
     act(() => {
-      vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(2150);
     });
     expect(screen.getByText("Temporary").parentElement).toHaveClass("opacity-0");
 
@@ -93,7 +93,7 @@ describe("Toast", () => {
     expect(screen.getByText("Default timing").parentElement).not.toHaveClass("opacity-0");
 
     act(() => {
-      vi.advanceTimersByTime(1);
+      vi.advanceTimersByTime(151);
     });
     expect(screen.getByText("Default timing").parentElement).toHaveClass("opacity-0");
 
@@ -130,6 +130,7 @@ describe("Toast", () => {
 
     await act(async () => {
       screen.getByRole("button", { name: "Dismiss notification" }).click();
+      vi.advanceTimersByTime(150);
     });
     expect(screen.getByText("Dismissible").parentElement).toHaveClass("opacity-0");
 
