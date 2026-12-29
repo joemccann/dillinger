@@ -75,10 +75,24 @@ body {
   color: #666;
 }
 
+.preview-html ol {
+  list-style-type: decimal;
+}
+
 .preview-html ul,
 .preview-html ol {
   margin-bottom: 1em;
   padding-left: 2em;
+}
+
+.preview-html ul {
+  list-style-type: disc;
+}
+
+/* Task lists use the checkbox as their marker in both tight and loose lists. */
+.preview-html li:has(> input[type="checkbox"]:first-child),
+.preview-html li:has(> p:first-child > input[type="checkbox"]:first-child) {
+  list-style-type: none;
 }
 
 .preview-html li {
